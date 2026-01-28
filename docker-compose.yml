@@ -1,0 +1,55 @@
+services:
+  backend:
+    container_name: pccomparator-backend
+    build:
+      context: ./backend
+      dockerfile: PCComparator.API/Dockerfile
+    depends_on:
+      - sqlserver
+    environment:
+      ASPNETCORE_ENVIRONMENT: "Development"
+      ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=PCComparatorDB;User Id=sa;Password=YourStrong@Passw0rd;TrustServerCertificate=True;"
+      JwtSettings__SecretKey: "YourSuperSecretKeyForJWTTokenGeneration12345"
+      JwtSettings__Issuer: "PCComparator"
+      JwtSettings__Audience: "PCComparatorUsers"
+      JwtSettings__ExpirationMinutes: "60"
+      ASPNETCORE_URLS: "http://0.0.0.0:5000"
+    ports:
+      - "5432:5000"
+
+  frontend:
+    container_name: pccomparator-frontend
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:5432/api/v1
+    depends_on:
+      - backend
+    ports:
+      - "4321:3000"
+
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: pccomparator-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      SA_PASSWORD: "YourStrong@Passw0rd"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sql_data:/var/opt/mssql
+
+  migrations:
+    image: pccomparator_migrations:latest
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.migrations
+    depends_on:
+      - sqlserver
+    environment:
+      ASPNETCORE_ENVIRONMENT: "Development"
+      ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=PCComparatorDB;User Id=sa;Password=YourStrong@Passw0rd;TrustServerCertificate=True;"
+
+volumes:
+  sql_data:

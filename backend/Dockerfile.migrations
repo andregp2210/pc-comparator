@@ -1,0 +1,15 @@
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+
+WORKDIR /src
+
+# Copy everything including .config/
+COPY . .
+
+# Restore local tools (dotnet-ef)
+RUN dotnet tool restore
+
+# Restore projects
+RUN dotnet restore "PCComparator.API/PCComparator.API.csproj"
+
+# Run migrations
+ENTRYPOINT ["dotnet", "ef", "database", "update", "--project", "PCComparator.Infrastructure", "--startup-project", "PCComparator.API"]
